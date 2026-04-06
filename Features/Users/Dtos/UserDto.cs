@@ -1,0 +1,3 @@
+namespace WidgetsNet.Features.Users.Dtos;
+
+public record UserDto(Guid Id, string Name, string Email, int OrderCount);
