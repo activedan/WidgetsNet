@@ -1,44 +1,50 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using WidgetsNet.Features.Users.Commands;
+using WidgetsNet.Features.Users.Dtos;
+using WidgetsNet.Features.Users.Queries;
 
-namespace WidgetsNet.Controllers
+namespace WidgetsNet.Controllers;
+
+[ApiController]
+[Route("v1/users")]
+public class UsersController : ControllerBase
 {
-    [ApiController]
-    [Route("v1/users")]
-    public class UsersController : Controller
+    private readonly IMediator _mediator;
+    public UsersController(IMediator mediator) => _mediator = mediator;
+
+    [HttpGet]
+    public async Task<IActionResult> GetUsers(CancellationToken ct)
     {
-        public UsersController()
-        {
+        var result = await _mediator.Send(new GetUsersQuery(), ct);
+        return Ok(result);
+    }
 
-        }
+    [HttpGet("{userId:guid}", Name = "GetUser")]
+    public async Task<IActionResult> GetUser(Guid userId, CancellationToken ct)
+    {
+        var result = await _mediator.Send(new GetUserQuery(userId), ct);
+        return result is null ? NotFound() : Ok(result);
+    }
 
-        [HttpGet]
-        public async Task<IActionResult> GetUsers(CancellationToken ct)
-        {
-            return Ok();
-        }
+    [HttpPost]
+    public async Task<IActionResult> AddUser([FromBody] AddUserRequest request, CancellationToken ct)
+    {
+        var result = await _mediator.Send(new AddUserCommand(request.Name, request.Email), ct);
+        return CreatedAtRoute("GetUser", new { userId = result.Id }, result);
+    }
 
-        [HttpGet("{userId}", Name = "Get User")]
-        public async Task<IActionResult> GetUser(Guid userId, CancellationToken ct)
-        {
-            return Ok();
-        }
+    [HttpPut("{userId:guid}")]
+    public async Task<IActionResult> UpdateUser(Guid userId, [FromBody] UpdateUserRequest request, CancellationToken ct)
+    {
+        var result = await _mediator.Send(new UpdateUserCommand(userId, request.Name, request.Email), ct);
+        return result is null ? NotFound() : Ok(result);
+    }
 
-        [HttpPut]
-        public async Task<IActionResult> AddUser(Guid userId)
-        {
-            return Ok();
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> UpdateUser(Guid userId)
-        {
-            return Ok();
-        }
-
-        [HttpDelete]
-        public async Task<IActionResult> DeleteUser(Guid userId)
-        {
-            return Ok();
-        }
+    [HttpDelete("{userId:guid}")]
+    public async Task<IActionResult> DeleteUser(Guid userId, CancellationToken ct)
+    {
+        var deleted = await _mediator.Send(new DeleteUserCommand(userId), ct);
+        return deleted ? NoContent() : NotFound();
     }
 }
